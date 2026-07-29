@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Bot Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 400px; text-align: center; }
+        input[type="text"] { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; width: 100%; }
+        button:hover { background: #0056b3; }
+        #chat-interface { display: none; text-align: left; }
+        .chat-box { height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 5px; background: #fafafa; }
+        .message { margin-bottom: 10px; padding: 8px; border-radius: 5px; max-width: 80%; }
+        .user-msg { background: #007bff; color: white; margin-left: auto; }
+        .bot-msg { background: #e2e2e2; color: black; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="login-container">
+    <h2>Admin Login</h2>
+    <p>Enter your admin email to access the bot.</p>
+    <p style="font-size: 12px; color: gray;">(Hint: use admin@xyz.com)</p>
+    <input type="text" id="login-email" placeholder="e.g., admin@xyz.com">
+    <button onclick="attemptLogin()">Log In</button>
+    <p id="login-error" style="color: red; display: none;"></p>
+</div>
+
+<div class="container" id="chat-interface">
+    <h2>Admin Management Bot</h2>
+    <div class="chat-box" id="chat-box">
+        <div class="message bot-msg">Hello! I am ready to manage users. You can add, remove, or update users.</div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <input type="text" id="chat-input" placeholder="Type a command...">
+        <button onclick="sendMessage()" style="width: 30%;">Send</button>
+    </div>
+</div>
+
+<script>
+    async function attemptLogin() {
+        const email = document.getElementById('login-email').value;
+        const response = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email })
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('chat-interface').style.display = 'block';
+        } else {
+            document.getElementById('login-error').innerText = data.message;
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
+
+    async function sendMessage() {
+        const inputField = document.getElementById('chat-input');
+        const message = inputField.value;
+        if (!message) return;
+
+        appendMessage('user-msg', message);
+        inputField.value = '';
+
+        const response = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: message })
+        });
+        const data = await response.json();
+        
+        appendMessage('bot-msg', data.reply);
+    }
+
+    function appendMessage(className, text) {
+        const chatBox = document.getElementById('chat-box');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${className}`;
+        msgDiv.innerText = text;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+</script>
+</body>
+</html>
